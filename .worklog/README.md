@@ -55,6 +55,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as you go
 - **Looking back:** same choice. With more time I'd revisit Cache Components once the app has genuinely static routes (e.g. a public landing page).
 
+### D2. Persistence: a JSON file instead of a real database
+
+- **When:** day 1
+- **Area:** data
+- **Context:** the service needs to persist profiles, gap-analysis inputs and learning-path progress across requests, but the demo runs as a single local process with no deployment target.
+- **Options considered:** (a) SQLite via `better-sqlite3`; (b) an external DB (Postgres); (c) a single JSON file with an in-process write queue.
+- **Choice:** (c).
+- **Why:** zero setup for whoever runs `npm install && npm run dev`, which matters for a 3-minute demo video and a judge who just cloned the repo. The write queue avoids lost updates from concurrent requests without adding a dependency. Trade-off: doesn't scale past a single process, which is fine for this challenge's scope.
+- **Agent's role:** asked the agent to implement the read-modify-write queue and to make sure `data/store.json` is git-ignored so no user data ends up in the repo.
+- **Commits:** filled in as you go
+- **Looking back:** same choice for a 5-day solo build; I'd move to SQLite first if this became a real multi-user product.
+
 ## Anything else
 
 Built solo, 5-day window. This section and later decisions will grow as the build continues.

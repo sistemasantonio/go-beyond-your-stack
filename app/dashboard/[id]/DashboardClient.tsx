@@ -2,7 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import type { LearningPath, Profile, ProgressSummary, Skill, SkillLevel, StepStatus } from "@/lib/types";
+import type {
+  CatchUpSummary,
+  LearningPath,
+  Profile,
+  ProgressSummary,
+  Skill,
+  SkillLevel,
+  StepStatus,
+} from "@/lib/types";
 
 interface RecordResponse {
   profile: Profile;
@@ -33,6 +41,7 @@ const STATUS_COLOR: Record<StepStatus, string> = {
 
 export default function DashboardClient({ id }: { id: string }) {
   const [data, setData] = useState<RecordResponse | null>(null);
+  const [catchUp, setCatchUp] = useState<CatchUpSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busyStepId, setBusyStepId] = useState<string | null>(null);
   const [catalog, setCatalog] = useState<Skill[]>([]);
@@ -49,16 +58,25 @@ export default function DashboardClient({ id }: { id: string }) {
     setData((await res.json()) as RecordResponse);
   }, [id]);
 
+  const loadCatchUp = useCallback(async () => {
+    const res = await fetch(`/api/profiles/${id}/catchup`);
+    if (res.ok) {
+      const body = (await res.json()) as { catchUp: CatchUpSummary };
+      setCatchUp(body.catchUp);
+    }
+  }, [id]);
+
   useEffect(() => {
     // Standard client-side fetch-on-mount: load the profile + catalog once
     // the component mounts. The data only exists after a POST elsewhere
     // (profile creation), so there's no way to have it before this effect.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
+    loadCatchUp();
     fetch("/api/skills")
       .then((r) => r.json())
       .then((d: { skills: Skill[] }) => setCatalog(d.skills));
-  }, [load]);
+  }, [load, loadCatchUp]);
 
   const filteredCatalog = useMemo(() => {
     const q = addQuery.trim().toLowerCase();
@@ -74,7 +92,10 @@ export default function DashboardClient({ id }: { id: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ stepId, status: STATUS_CYCLE[current] }),
       });
-      if (res.ok) setData((await res.json()) as RecordResponse);
+      if (res.ok) {
+        setData((await res.json()) as RecordResponse);
+        loadCatchUp();
+      }
     } finally {
       setBusyStepId(null);
     }
@@ -91,7 +112,10 @@ export default function DashboardClient({ id }: { id: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ skills: nextSkills }),
       });
-      if (res.ok) setData((await res.json()) as RecordResponse);
+      if (res.ok) {
+        setData((await res.json()) as RecordResponse);
+        loadCatchUp();
+      }
     } finally {
       setRegenerating(false);
     }
@@ -128,6 +152,29 @@ export default function DashboardClient({ id }: { id: string }) {
       <p className="mt-1 text-sm text-neutral-600">
         Goal ({profile.goal.type}): {profile.goal.description}
       </p>
+
+      {/* Extension: catch-up / 20-minutes-before-standup summary */}
+      {catchUp && (
+        <section className="mt-6 rounded-md border border-sky-200 bg-sky-50 p-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-sky-700">
+              Catch-up
+            </h2>
+            <span className="text-xs text-sky-700">
+              {catchUp.daysSinceLastProgress === 0
+                ? "Last active today"
+                : `${catchUp.daysSinceLastProgress} day${catchUp.daysSinceLastProgress === 1 ? "" : "s"} since last update`}
+            </span>
+          </div>
+          <p className="mt-2 text-sm text-sky-900">{catchUp.note}</p>
+          {catchUp.nextStep && (
+            <p className="mt-1 text-xs text-sky-700">
+              Suggested right now: <strong>{catchUp.nextChunkMinutes} min</strong> on &quot;
+              {catchUp.nextStep.title}&quot; — fits before standup.
+            </p>
+          )}
+        </section>
+      )}
 
       {/* Skill profile */}
       <section className="mt-6">
@@ -208,10 +255,16 @@ export default function DashboardClient({ id }: { id: string }) {
                   <p className="text-sm font-medium">
                     {i + 1}. {step.title}{" "}
                     <span className="font-normal text-neutral-500">
-                      (~{step.estimatedMinutes} min)
+                      (~{step.estimatedMinutes} min &middot; {step.chunks} &times; 20-min chunk
+                      {step.chunks === 1 ? "" : "s"})
                     </span>
                   </p>
                   <p className="text-xs text-neutral-500">{step.rationale}</p>
+                  {step.fastTrack && (
+                    <span className="mt-1 inline-block rounded-full bg-violet-100 px-2 py-0.5 text-[11px] text-violet-800">
+                      ⚡ Fast-track via {step.fastTrack.viaSkillName}
+                    </span>
+                  )}
                 </div>
                 <button
                   onClick={() => cycleStatus(step.id, step.status)}

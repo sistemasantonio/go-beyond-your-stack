@@ -58,6 +58,33 @@ export function userHasSkill(skills: UserSkill[], skillId: number): boolean {
   return !!entry && levelRank(entry.level) >= levelRank("beginner");
 }
 
+/** True when the user knows this exact skill at (at least) the given level. */
+export function userHasSkillAtLeast(
+  skills: UserSkill[],
+  skillId: number,
+  minLevel: SkillLevel,
+): boolean {
+  const entry = skills.find((s) => s.skillId === skillId);
+  return !!entry && levelRank(entry.level) >= levelRank(minLevel);
+}
+
+/** Skills that share the same parent as `id` (siblings in the graph), excluding `id` itself. */
+export function siblingsOf(id: number): Skill[] {
+  const skill = byId.get(id);
+  if (!skill || skill.parent_id == null) return [];
+  return SKILLS.filter((s) => s.parent_id === skill.parent_id && s.id !== id);
+}
+
+/**
+ * Extension — "tells you what to skip, because you already know it from
+ * another language": if the user already knows a sibling of `id` at
+ * intermediate level or above, the transfer to `id` is usually fast. Returns
+ * the first such sibling, if any.
+ */
+export function fastTrackVia(skills: UserSkill[], id: number): Skill | undefined {
+  return siblingsOf(id).find((sibling) => userHasSkillAtLeast(skills, sibling.id, "intermediate"));
+}
+
 export function searchSkills(query: string): Skill[] {
   const q = query.trim().toLowerCase();
   if (!q) return [];

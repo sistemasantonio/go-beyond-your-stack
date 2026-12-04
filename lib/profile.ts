@@ -72,7 +72,7 @@ export async function updateProfileAndRegenerate(
     updatedAt: new Date().toISOString(),
   };
 
-  const path = await generateLearningPath(profile, existing.path.steps);
+  const path = await generateLearningPath(profile, existing.path.steps, existing.path.lastProgressAt);
   const record: ProfileRecord = { profile, path };
   await saveProfileRecord(record);
   return record;

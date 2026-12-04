@@ -44,6 +44,10 @@ export interface LearningStep {
   estimatedMinutes: number;
   order: number;
   status: StepStatus;
+  /** Extension: set when a sibling skill the user already knows let us fast-track this step. */
+  fastTrack?: { viaSkillId: number; viaSkillName: string };
+  /** Extension: how many ~20-minute chunks this step breaks into (fits before standup). */
+  chunks: number;
 }
 
 export interface LearningPath {
@@ -53,6 +57,8 @@ export interface LearningPath {
   /** True when the agent feature produced the ordering/rationale, false when the deterministic fallback ran. */
   agentUsed: boolean;
   agentNote: string;
+  /** Extension: last time a step's status changed, used for the "catch-up" summary. */
+  lastProgressAt: string;
 }
 
 export interface ProgressSummary {
@@ -60,6 +66,20 @@ export interface ProgressSummary {
   doneSteps: number;
   percentComplete: number;
   nextStep: LearningStep | null;
+}
+
+/** Extension: "fits into 20 minutes before standup, still works after a day you missed." */
+export interface CatchUpSummary {
+  daysSinceLastProgress: number;
+  doneSteps: number;
+  totalSteps: number;
+  percentComplete: number;
+  nextStep: LearningStep | null;
+  /** How many ~20-minute chunks are left on the next step, suggested for right now. */
+  nextChunkMinutes: number;
+  /** Agent-authored (or fallback) one-paragraph recap. */
+  note: string;
+  usedAgent: boolean;
 }
 
 export interface ProfileRecord {

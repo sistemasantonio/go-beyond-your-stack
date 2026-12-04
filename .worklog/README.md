@@ -39,7 +39,7 @@ The first command should list the commits for that decision. The second should s
 | Interface (API, CLI, UI, other) | UI (web) backed by Next.js API routes |
 | Coding agent(s) and model(s) | GitHub Copilot (in VS Code) |
 | LLM used in the agent feature | Configurable OpenAI-compatible chat completions API (none configured by default; see `.env.example`) |
-| Extensions built, if any | — |
+| Extensions built, if any | Fast-track via sibling skills (D5); 20-minute chunking + catch-up recap (D5) |
 
 ## Decisions
 
@@ -90,6 +90,30 @@ The first command should list the commits for that decision. The second should s
 - **Agent's role:** asked the agent to thread `previousSteps` through `generateLearningPath`, then verified manually (add a known skill via the API, confirm the matching step disappears and earlier "done" steps stay done).
 - **Commits:** `45c5f99`
 - **Looking back:** same choice; would add an automated test for this once there's a test runner in the project.
+
+### D5. Extensions: fast-track via sibling skills + 20-minute catch-up chunks
+
+- **When:** day 2
+- **Area:** interface, data
+- **Context:** the brief itself suggests two extension ideas: "a tool that tells you what to skip, because you already know it from another language," and "a path that fits into the 20 minutes before standup and still works after a day you missed." Extensions don't add points directly but break ties between shortlisted entries, and they make for a much stronger demo video.
+- **Options considered:** (a) skip extensions and spend the remaining days polishing only the 5 core capabilities; (b) build a broad set of small, loosely related extensions; (c) build exactly the two extensions explicitly hinted at in the brief, each small and reusing existing infrastructure.
+- **Choice:** (c).
+- **Why:** directly matches the challenge's own suggested starting points, keeps scope bounded for a solo 5-day build, and both extensions reuse infrastructure that already exists (the skill graph for fast-track, the agent-feature retry/fallback pattern for the catch-up note) instead of introducing new subsystems.
+- **Agent's role:** asked the agent to add `siblingsOf`/`fastTrackVia` to the skill graph helpers, thread a `fastTrack` field through gap analysis and the learning path (halving the time estimate when a sibling skill is known), add a `chunks` field based on a fixed 20-minute unit, and implement `buildCatchUpSummary` plus a new `generateCatchUpNote` agent call (same bounded-retry/fallback shape as the existing ones) behind a `GET /api/profiles/:id/catchup` endpoint and a dashboard panel.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; with more time I'd add a third extension around "an agent that argues with you about the order of the steps" (an interactive chat to contest the order).
+
+### D6. Input validation with zod, and a unit test suite with Vitest
+
+- **When:** day 2
+- **Area:** tooling, testing
+- **Context:** API routes had hand-rolled `if (!x) return 400` checks that were inconsistent and easy to get subtly wrong — as already happened once with `.env.example` being accidentally git-ignored by a too-broad pattern. The core domain logic (gap analysis, fast-track, learning-path generation, catch-up) also had no automated regression safety net beyond manual testing.
+- **Options considered:** for validation — (a) keep manual checks, or (b) adopt zod schemas with a shared error-formatting helper. For testing — (a) stay manual-only, (b) Jest, or (c) Vitest.
+- **Choice:** zod for validation; Vitest for testing.
+- **Why:** zod schemas are declarative, centralize the shape of each request body in one file (`lib/validation.ts`), and produce consistent error messages — closer to idiomatic current TypeScript API design than ad hoc checks, which is explicitly part of how the code is scored. Vitest was chosen over Jest because it needs close to zero configuration on a Next.js/TypeScript project and runs fast enough to execute on every save.
+- **Agent's role:** asked the agent to write the zod schemas, wire them into all three mutating API routes, and write a focused unit-test suite for the pure domain logic (skill graph helpers, gap analysis including the new fast-track math, learning-path generation, progress summary, and catch-up) — deliberately not mocking the agent-feature LLM calls, since they already fail fast and deterministically to their fallback when no API key is configured.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; would add a couple of API-route-level integration tests next if there were more days left.
 
 ## Anything else
 

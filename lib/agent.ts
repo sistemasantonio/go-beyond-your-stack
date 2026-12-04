@@ -156,3 +156,55 @@ export async function annotateLearningPath(
     return fallbackPathNote(stepTitles);
   }
 }
+
+export interface CatchUpFacts {
+  daysSinceLastProgress: number;
+  doneSteps: number;
+  totalSteps: number;
+  nextStepTitle: string | null;
+}
+
+export interface CatchUpAnnotation {
+  note: string;
+  usedAgent: boolean;
+}
+
+function fallbackCatchUpNote(facts: CatchUpFacts): CatchUpAnnotation {
+  const away =
+    facts.daysSinceLastProgress === 0
+      ? "You were here today."
+      : `It's been ${facts.daysSinceLastProgress} day${facts.daysSinceLastProgress === 1 ? "" : "s"} since your last update.`;
+  const next = facts.nextStepTitle
+    ? `Pick up with "${facts.nextStepTitle}" — about 20 minutes gets you moving again.`
+    : "Everything on the path is done — time for a new goal.";
+  return {
+    usedAgent: false,
+    note: `AI recap was unavailable, so here's the short version: ${away} ${facts.doneSteps}/${facts.totalSteps} steps done. ${next}`,
+  };
+}
+
+/**
+ * Extension — "still works after a day you missed": a short, encouraging
+ * recap of where the learner left off, suitable for the 20 minutes before
+ * standup. Same bounded-retry + fallback pattern as the other agent calls.
+ */
+export async function generateCatchUpNote(
+  goalDescription: string,
+  facts: CatchUpFacts,
+): Promise<CatchUpAnnotation> {
+  const system =
+    "You are an encouraging but terse coding mentor writing a 1-2 sentence standup recap. " +
+    "No markdown, no greeting, just the recap and what to do in the next 20 minutes.";
+  const user =
+    `Goal: "${goalDescription}"\n` +
+    `Days since last progress: ${facts.daysSinceLastProgress}\n` +
+    `Steps done: ${facts.doneSteps}/${facts.totalSteps}\n` +
+    `Next step: ${facts.nextStepTitle ?? "none — path complete"}`;
+
+  try {
+    const content = await callChatCompletion(system, user);
+    return { note: content.trim(), usedAgent: true };
+  } catch {
+    return fallbackCatchUpNote(facts);
+  }
+}

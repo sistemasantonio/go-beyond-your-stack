@@ -1,4 +1,4 @@
-import { ancestorsOf, depthOf, getSkill, userHasSkill } from "./skills";
+import { ancestorsOf, depthOf, fastTrackVia, getSkill, userHasSkill } from "./skills";
 import type { Skill, UserSkill } from "./types";
 
 export interface GapItem {
@@ -6,6 +6,8 @@ export interface GapItem {
   depth: number;
   /** Why this skill is in the gap: it's a target, or a prerequisite of one. */
   reason: "target" | "prerequisite-of-target";
+  /** Extension: set when a known sibling skill makes this step a fast transfer. */
+  fastTrack?: { viaSkillId: number; viaSkillName: string };
 }
 
 /**
@@ -24,10 +26,13 @@ export function computeGap(targetSkillIds: number[], userSkills: UserSkill[]): G
     chain.forEach((skill, index) => {
       if (userHasSkill(userSkills, skill.id)) return; // already known, not a gap
       if (seen.has(skill.id)) return;
+
+      const sibling = fastTrackVia(userSkills, skill.id);
       seen.set(skill.id, {
         skill,
         depth: depthOf(skill.id),
         reason: index === 0 ? "target" : "prerequisite-of-target",
+        fastTrack: sibling ? { viaSkillId: sibling.id, viaSkillName: sibling.name } : undefined,
       });
     });
   }

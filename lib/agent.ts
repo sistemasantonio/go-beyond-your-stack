@@ -1,0 +1,158 @@
+import { allSkills } from "./skills";
+
+/**
+ * Agent feature: the service calls an LLM to (a) turn a free-text goal into a
+ * concrete set of target skills, and (b) explain/justify the generated
+ * learning path in plain language.
+ *
+ * Scoring explicitly checks how the agent feature behaves "when an LLM call
+ * fails", so every call here is wrapped with a bounded retry and a
+ * deterministic fallback — the service always returns a usable result, it
+ * just tells the caller (via `usedAgent`) whether the LLM actually ran.
+ */
+
+const API_BASE_URL = process.env.AGENT_API_BASE_URL ?? "https://api.openai.com/v1";
+const API_KEY = process.env.AGENT_API_KEY;
+const MODEL = process.env.AGENT_MODEL ?? "gpt-4o-mini";
+const MAX_ATTEMPTS = 2;
+const TIMEOUT_MS = 8000;
+
+export class AgentUnavailableError extends Error {
+  constructor(message: string, public readonly cause?: unknown) {
+    super(message);
+    this.name = "AgentUnavailableError";
+  }
+}
+
+async function callChatCompletion(systemPrompt: string, userPrompt: string): Promise<string> {
+  if (!API_KEY) {
+    throw new AgentUnavailableError("AGENT_API_KEY is not configured");
+  }
+
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(`${API_BASE_URL}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: MODEL,
+          temperature: 0.2,
+          messages: [
+            { role: "system", content: systemPrompt },
+            { role: "user", content: userPrompt },
+          ],
+        }),
+        signal: controller.signal,
+      });
+
+      if (!res.ok) {
+        throw new Error(`LLM call failed with status ${res.status}`);
+      }
+
+      const json = (await res.json()) as {
+        choices?: { message?: { content?: string } }[];
+      };
+      const content = json.choices?.[0]?.message?.content;
+      if (!content) throw new Error("LLM response had no content");
+      return content;
+    } catch (err) {
+      lastError = err;
+      // Linear backoff before the last retry only; don't delay after the final attempt.
+      if (attempt < MAX_ATTEMPTS) {
+        await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  throw new AgentUnavailableError("LLM call failed after retries", lastError);
+}
+
+export interface InferredTargets {
+  skillIds: number[];
+  usedAgent: boolean;
+  note: string;
+}
+
+/** Best-effort keyword matching used whenever the LLM is unavailable. */
+function fallbackInferTargets(goalDescription: string): InferredTargets {
+  const text = goalDescription.toLowerCase();
+  const matches = allSkills().filter((s) => text.includes(s.name.toLowerCase()));
+  return {
+    skillIds: matches.map((s) => s.id),
+    usedAgent: false,
+    note: matches.length
+      ? "AI suggestions were unavailable, so skills were matched by keyword against your goal text instead."
+      : "AI suggestions were unavailable and no skill names were found in your goal text — pick target skills manually below.",
+  };
+}
+
+export async function inferTargetSkills(goalDescription: string): Promise<InferredTargets> {
+  const catalog = allSkills()
+    .map((s) => `${s.id}:${s.name}`)
+    .join(", ");
+  const system =
+    "You map a developer's stated goal to the most relevant skill IDs from a fixed catalog. " +
+    "Reply with ONLY a JSON array of integers, e.g. [26,33]. Pick at most 6 ids, the most specific ones that matter for the goal.";
+  const user = `Goal: "${goalDescription}"\nSkill catalog (id:name): ${catalog}`;
+
+  try {
+    const content = await callChatCompletion(system, user);
+    const match = content.match(/\[[\d,\s]*\]/);
+    if (!match) throw new Error("No JSON array found in LLM response");
+    const ids: unknown = JSON.parse(match[0]);
+    if (!Array.isArray(ids) || !ids.every((x) => typeof x === "number")) {
+      throw new Error("LLM response was not a numeric array");
+    }
+    return {
+      skillIds: ids as number[],
+      usedAgent: true,
+      note: "Target skills were inferred from your goal by the agent feature.",
+    };
+  } catch {
+    return fallbackInferTargets(goalDescription);
+  }
+}
+
+export interface PathAnnotation {
+  note: string;
+  usedAgent: boolean;
+}
+
+function fallbackPathNote(stepTitles: string[]): PathAnnotation {
+  return {
+    usedAgent: false,
+    note:
+      stepTitles.length > 0
+        ? `AI explanation was unavailable, so steps are ordered by dependency depth only: ${stepTitles
+            .slice(0, 3)
+            .join(" -> ")}${stepTitles.length > 3 ? " -> ..." : ""}.`
+        : "AI explanation was unavailable and there are no gap steps left — the goal looks already covered.",
+  };
+}
+
+export async function annotateLearningPath(
+  goalDescription: string,
+  stepTitles: string[],
+): Promise<PathAnnotation> {
+  if (stepTitles.length === 0) return fallbackPathNote(stepTitles);
+
+  const system =
+    "You are a terse coding mentor. In 2-3 sentences, explain why this step order makes sense for the stated goal, " +
+    "and call out anything the learner can likely skip quickly given the earlier steps. No markdown, no lists.";
+  const user = `Goal: "${goalDescription}"\nOrdered steps: ${stepTitles.join(" -> ")}`;
+
+  try {
+    const content = await callChatCompletion(system, user);
+    return { note: content.trim(), usedAgent: true };
+  } catch {
+    return fallbackPathNote(stepTitles);
+  }
+}

@@ -67,6 +67,30 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** filled in as you go
 - **Looking back:** same choice for a 5-day solo build; I'd move to SQLite first if this became a real multi-user product.
 
+### D3. Agent feature: bounded retry + deterministic fallback, not a hard LLM dependency
+
+- **When:** day 2
+- **Area:** agent setup
+- **Context:** the agent feature infers target skills from the free-text goal and explains the generated step order. Scoring explicitly covers "how well your agent feature works, including when an LLM call fails," so the feature has to degrade predictably rather than crash or misbehave silently when no key is configured or the call errors.
+- **Options considered:** (a) require an API key and fail the request if it's missing; (b) call the LLM and swallow errors, returning an empty result; (c) call the LLM with a short timeout and one retry, then fall back to a deterministic heuristic (keyword matching for targets, dependency-depth ordering for the path) and report which path ran.
+- **Choice:** (c).
+- **Why:** (a) makes the whole service unusable without a paid key, which the rules explicitly don't require. (b) hides exactly the failure behaviour that's being scored. (c) keeps the service usable end-to-end either way and makes the agent's status (`agentUsed: true/false`) a visible, demoable part of the UI instead of an implementation detail.
+- **Agent's role:** asked the agent to implement `lib/agent.ts` with an `AbortController` timeout and linear backoff between attempts, and to make sure every caller (`inferTargetSkills`, `annotateLearningPath`) always returns a usable value instead of throwing.
+- **Commits:** filled in as you go
+- **Looking back:** same choice. With more time I'd add a small on-disk cache of successful LLM responses to cut cost/latency on repeated goals.
+
+### D4. Path regeneration preserves progress by skill id instead of starting over
+
+- **When:** day 2
+- **Area:** architecture
+- **Context:** the progress-check capability must say "what happens if the path changes" — e.g. the user adds a skill they already know, or edits their goal, after marking some steps done.
+- **Options considered:** (a) wipe progress and regenerate the path from scratch on every profile update; (b) keep a separate progress table keyed by path position; (c) regenerate the gap/path from the updated profile, then copy each step's status over by matching `skillId` against the previous path.
+- **Choice:** (c).
+- **Why:** skill id is stable across regenerations (the skill graph doesn't change at runtime), so it's a simpler join key than step order, which shifts whenever the gap list shrinks or grows. (a) would punish users for updating their profile, which contradicts the capability's own spec.
+- **Agent's role:** asked the agent to thread `previousSteps` through `generateLearningPath`, then verified manually (add a known skill via the API, confirm the matching step disappears and earlier "done" steps stay done).
+- **Commits:** filled in as you go
+- **Looking back:** same choice; would add an automated test for this once there's a test runner in the project.
+
 ## Anything else
 
 Built solo, 5-day window. This section and later decisions will grow as the build continues.

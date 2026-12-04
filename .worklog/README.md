@@ -52,7 +52,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c) — Next.js App Router, Cache Components off.
 - **Why:** one app, one `npm run dev`, idiomatic TypeScript/Node.js routing for both the UI and the five endpoints. Cache Components assumes a static/dynamic split that doesn't apply here — every page needs a specific profile's live data — so leaving it on only produced prerender build failures for no benefit.
 - **Agent's role:** asked the agent to scaffold with `create-next-app`, then diagnose and fix the two build failures it produced (a blocking `useParams()` call, and the Cache Components prerender error) instead of hand-rolling a bundler setup.
-- **Commits:** filled in as you go
+- **Commits:** `72e5b4b`
 - **Looking back:** same choice. With more time I'd revisit Cache Components once the app has genuinely static routes (e.g. a public landing page).
 
 ### D2. Persistence: a JSON file instead of a real database
@@ -64,7 +64,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c).
 - **Why:** zero setup for whoever runs `npm install && npm run dev`, which matters for a 3-minute demo video and a judge who just cloned the repo. The write queue avoids lost updates from concurrent requests without adding a dependency. Trade-off: doesn't scale past a single process, which is fine for this challenge's scope.
 - **Agent's role:** asked the agent to implement the read-modify-write queue and to make sure `data/store.json` is git-ignored so no user data ends up in the repo.
-- **Commits:** filled in as you go
+- **Commits:** `7cf272b`
 - **Looking back:** same choice for a 5-day solo build; I'd move to SQLite first if this became a real multi-user product.
 
 ### D3. Agent feature: bounded retry + deterministic fallback, not a hard LLM dependency
@@ -76,7 +76,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c).
 - **Why:** (a) makes the whole service unusable without a paid key, which the rules explicitly don't require. (b) hides exactly the failure behaviour that's being scored. (c) keeps the service usable end-to-end either way and makes the agent's status (`agentUsed: true/false`) a visible, demoable part of the UI instead of an implementation detail.
 - **Agent's role:** asked the agent to implement `lib/agent.ts` with an `AbortController` timeout and linear backoff between attempts, and to make sure every caller (`inferTargetSkills`, `annotateLearningPath`) always returns a usable value instead of throwing.
-- **Commits:** filled in as you go
+- **Commits:** `45c5f99`
 - **Looking back:** same choice. With more time I'd add a small on-disk cache of successful LLM responses to cut cost/latency on repeated goals.
 
 ### D4. Path regeneration preserves progress by skill id instead of starting over
@@ -88,7 +88,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c).
 - **Why:** skill id is stable across regenerations (the skill graph doesn't change at runtime), so it's a simpler join key than step order, which shifts whenever the gap list shrinks or grows. (a) would punish users for updating their profile, which contradicts the capability's own spec.
 - **Agent's role:** asked the agent to thread `previousSteps` through `generateLearningPath`, then verified manually (add a known skill via the API, confirm the matching step disappears and earlier "done" steps stay done).
-- **Commits:** filled in as you go
+- **Commits:** `45c5f99`
 - **Looking back:** same choice; would add an automated test for this once there's a test runner in the project.
 
 ## Anything else

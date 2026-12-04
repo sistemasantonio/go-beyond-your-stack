@@ -1,14 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createProfile } from "@/lib/profile";
 import { listProfiles } from "@/lib/store";
-import type { Goal, UserSkill } from "@/lib/types";
-
-interface CreateBody {
-  displayName?: string;
-  goal?: Goal;
-  skills?: UserSkill[];
-  targetSkillIds?: number[];
-}
+import { createProfileSchema, firstIssueMessage } from "@/lib/validation";
 
 export async function GET() {
   const records = await listProfiles();
@@ -18,26 +11,13 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  let body: CreateBody;
-  try {
-    body = (await req.json()) as CreateBody;
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  const json = await req.json().catch(() => null);
+  const parsed = createProfileSchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: firstIssueMessage(parsed.error) }, { status: 400 });
   }
 
-  if (!body.displayName?.trim()) {
-    return NextResponse.json({ error: "displayName is required" }, { status: 400 });
-  }
-  if (!body.goal?.description?.trim()) {
-    return NextResponse.json({ error: "goal.description is required" }, { status: 400 });
-  }
-
-  const { record, agentUsed, agentNote } = await createProfile({
-    displayName: body.displayName.trim(),
-    goal: body.goal,
-    skills: body.skills ?? [],
-    targetSkillIds: body.targetSkillIds,
-  });
+  const { record, agentUsed, agentNote } = await createProfile(parsed.data);
 
   return NextResponse.json({ record, agentUsed, agentNote }, { status: 201 });
 }

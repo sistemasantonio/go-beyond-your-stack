@@ -1,19 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { updateProfileAndRegenerate } from "@/lib/profile";
 import { progressSummary } from "@/lib/learningPath";
-import type { Goal, UserSkill } from "@/lib/types";
-
-interface RegenerateBody {
-  goal?: Goal;
-  skills?: UserSkill[];
-  targetSkillIds?: number[];
-}
+import { firstIssueMessage, regenerateProfileSchema } from "@/lib/validation";
 
 export async function POST(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  const body = (await req.json().catch(() => ({}))) as RegenerateBody;
+  const json = await req.json().catch(() => ({}));
+  const parsed = regenerateProfileSchema.safeParse(json);
+  if (!parsed.success) {
+    return NextResponse.json({ error: firstIssueMessage(parsed.error) }, { status: 400 });
+  }
 
-  const record = await updateProfileAndRegenerate(id, body);
+  const record = await updateProfileAndRegenerate(id, parsed.data);
   if (!record) {
     return NextResponse.json({ error: "Profile not found" }, { status: 404 });
   }

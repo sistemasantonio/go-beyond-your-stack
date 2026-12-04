@@ -117,3 +117,8 @@ extensions), data model, API surface, and deliverables traceability matrix.
 
 See [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md) for the timed, ≤3-minute
 recording script covering every scored capability and extension.
+
+## Submission form draft
+
+See [`docs/SUBMISSION_DRAFT.md`](./docs/SUBMISSION_DRAFT.md) for suggested
+copy for each field of the hackathon submission form.

@@ -80,3 +80,9 @@ CHALLENGE_BRIEF.md Full challenge brief (from the starter kit)
 
 See [`.worklog/README.md`](./.worklog/README.md) for the full decision log
 (`D1`, `D2`, ... tagged in commit trailers).
+
+## Requirements specification
+
+See [`docs/REQUIREMENTS.md`](./docs/REQUIREMENTS.md) for the formal
+functional and non-functional requirements (FR-1 to FR-5, one per core
+capability), data model, API surface, and deliverables traceability matrix.

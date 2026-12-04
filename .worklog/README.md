@@ -100,7 +100,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c).
 - **Why:** directly matches the challenge's own suggested starting points, keeps scope bounded for a solo 5-day build, and both extensions reuse infrastructure that already exists (the skill graph for fast-track, the agent-feature retry/fallback pattern for the catch-up note) instead of introducing new subsystems.
 - **Agent's role:** asked the agent to add `siblingsOf`/`fastTrackVia` to the skill graph helpers, thread a `fastTrack` field through gap analysis and the learning path (halving the time estimate when a sibling skill is known), add a `chunks` field based on a fixed 20-minute unit, and implement `buildCatchUpSummary` plus a new `generateCatchUpNote` agent call (same bounded-retry/fallback shape as the existing ones) behind a `GET /api/profiles/:id/catchup` endpoint and a dashboard panel.
-- **Commits:** filled in as you go
+- **Commits:** `a954621`
 - **Looking back:** same choice; with more time I'd add a third extension around "an agent that argues with you about the order of the steps" (an interactive chat to contest the order).
 
 ### D6. Input validation with zod, and a unit test suite with Vitest
@@ -112,7 +112,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** zod for validation; Vitest for testing.
 - **Why:** zod schemas are declarative, centralize the shape of each request body in one file (`lib/validation.ts`), and produce consistent error messages — closer to idiomatic current TypeScript API design than ad hoc checks, which is explicitly part of how the code is scored. Vitest was chosen over Jest because it needs close to zero configuration on a Next.js/TypeScript project and runs fast enough to execute on every save.
 - **Agent's role:** asked the agent to write the zod schemas, wire them into all three mutating API routes, and write a focused unit-test suite for the pure domain logic (skill graph helpers, gap analysis including the new fast-track math, learning-path generation, progress summary, and catch-up) — deliberately not mocking the agent-feature LLM calls, since they already fail fast and deterministically to their fallback when no API key is configured.
-- **Commits:** filled in as you go
+- **Commits:** `1cc111e`
 - **Looking back:** same choice; would add a couple of API-route-level integration tests next if there were more days left.
 
 ## Anything else

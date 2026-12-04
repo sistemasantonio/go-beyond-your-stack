@@ -152,6 +152,32 @@ UI visibly labels the result as "fallback"; with a valid key configured and
 a reachable endpoint, the same flow returns `agentUsed: true` with an
 LLM-authored explanation.
 
+### ER-1 — Extension: fast-track via sibling skills (optional, tie-breaker only)
+
+| ID | Requirement |
+|---|---|
+| ER-1.1 | When a gap skill has a sibling skill (same parent in the skill graph) that the user already knows at `intermediate` level or above, the system MUST flag the step as fast-tracked and record which sibling enabled it |
+| ER-1.2 | A fast-tracked step's estimated duration MUST be reduced relative to the same step without the fast-track (halved, with a sensible floor) |
+| ER-1.3 | The UI MUST visibly indicate which steps are fast-tracked and why |
+
+**Acceptance criteria:** given a target skill with a known sibling at
+`intermediate`+ level, the generated step for that target has `fastTrack`
+set and `estimatedMinutes` less than the non-fast-tracked baseline.
+
+### ER-2 — Extension: 20-minute chunking and catch-up recap (optional, tie-breaker only)
+
+| ID | Requirement |
+|---|---|
+| ER-2.1 | Each learning step MUST report how many fixed-size (~20 minute) chunks it breaks into |
+| ER-2.2 | The system MUST be able to report how many days have passed since the last progress update on a profile's path |
+| ER-2.3 | The system MUST suggest a next actionable chunk of bounded size (≤ the chunk unit) based on the current next step |
+| ER-2.4 | The system MUST produce a short recap message summarizing progress and the suggested next action, using the same agent-feature retry/fallback behavior as FR-5 |
+
+**Acceptance criteria:** `GET /api/profiles/:id/catchup` returns a
+`daysSinceLastProgress` consistent with the path's last status-changing
+update, a `nextChunkMinutes` ≤ 20, and a non-empty `note` regardless of
+whether the LLM is configured.
+
 ## 6. Non-functional requirements
 
 | ID | Requirement | Rationale |
@@ -164,6 +190,8 @@ LLM-authored explanation.
 | NFR-6 | Every material design decision MUST be recorded in `.worklog/README.md` with an ID, in the same commit (or an earlier one) as its first implementing code, and tagged on every implementing commit via a `Decision: Dn` trailer | Required submission artifact and scoring input |
 | NFR-7 | UI interactions (marking progress, regenerating the path) SHOULD complete in well under a second on local hardware, since they are demoed live in a 3-minute video | Usability for the demo |
 | NFR-8 | Code SHOULD be idiomatic TypeScript/Next.js: typed domain model, App Router conventions, no `any` outside justified cases | Explicit scoring criterion: "how idiomatic your code is in the stack you built in" |
+| NFR-9 | Request bodies for mutating API routes MUST be validated against an explicit schema (not ad hoc checks), returning a clear error message on failure | Consistency and robustness; avoids silent acceptance of malformed input |
+| NFR-10 | The pure domain logic (skill graph, gap analysis, learning-path generation, progress, catch-up) MUST have an automated unit-test suite runnable with a single command | Regression safety net; supports the "idiomatic code" scoring criterion |
 
 ## 7. Data model
 
@@ -172,8 +200,12 @@ Skill          { id: number, name: string, parent_id: number | null }
 UserSkill      { skillId: number, level: "none"|"beginner"|"intermediate"|"advanced" }
 Goal           { type: "role"|"project"|"stack", description: string }
 Profile        { id, displayName, goal, skills: UserSkill[], targetSkillIds: number[], createdAt, updatedAt }
-LearningStep   { id, skillId, title, rationale, estimatedMinutes, order, status }
-LearningPath   { profileId, steps: LearningStep[], generatedAt, agentUsed: boolean, agentNote: string }
+LearningStep   { id, skillId, title, rationale, estimatedMinutes, order, status,
+                 fastTrack?: { viaSkillId, viaSkillName }, chunks: number }
+LearningPath   { profileId, steps: LearningStep[], generatedAt, agentUsed: boolean,
+                 agentNote: string, lastProgressAt: string }
+CatchUpSummary { daysSinceLastProgress, doneSteps, totalSteps, percentComplete,
+                 nextStep, nextChunkMinutes, note, usedAgent }
 ProfileRecord  { profile: Profile, path: LearningPath }
 ```
 
@@ -188,9 +220,11 @@ See `lib/types.ts` for the authoritative TypeScript definitions.
 | `GET /api/profiles/:id` | Fetch a profile, its path, and its progress summary | FR-1, FR-3, FR-4 |
 | `POST /api/profiles/:id/progress` | Update one step's status | FR-4 |
 | `POST /api/profiles/:id/regenerate` | Update skills/goal and recompute the path, preserving progress | FR-2, FR-3, FR-4 |
+| `GET /api/profiles/:id/catchup` | Extension: catch-up summary and recap | ER-2 |
 
 UI routes: `/` (profile creation form, FR-1), `/dashboard/[id]` (gap
-analysis, learning path, progress, agent-feature panel — FR-2 to FR-5).
+analysis, learning path, progress, agent-feature panel, catch-up panel —
+FR-2 to FR-5, ER-1, ER-2).
 
 ## 9. Constraints
 
@@ -213,6 +247,6 @@ analysis, learning path, progress, agent-feature panel — FR-2 to FR-5).
 
 ## 11. Open items / risks
 
-- No automated test suite yet — current verification is manual (documented in the session log). A lightweight test pass is recommended before the final two build days.
 - The agent feature's live (non-fallback) path has been implemented but not demonstrated end-to-end against a real LLM endpoint yet; doing so before recording the demo video is recommended to show both branches of FR-5.4/FR-5.5.
-- Extensions (optional, tie-breaking only) are not yet scoped or implemented.
+- Current automated coverage is unit-level only (domain logic in `lib/`); no API-route-level integration tests yet (NFR-10, D6).
+- Only two extensions are implemented (ER-1, ER-2); a third ("an agent that argues about the order of the steps") was considered but deferred — see D5 in the decision log.

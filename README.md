@@ -18,6 +18,16 @@ the API routes and the UI.
 | Progress check | `app/dashboard/[id]/page.tsx` + `POST /api/profiles/:id/progress` |
 | Agent feature | `lib/agent.ts` — infers target skills from your goal and explains the step order, with a deterministic fallback if the LLM call fails |
 
+## Extensions
+
+Don't add points on their own, but break ties between shortlisted entries —
+and both are explicitly suggested by the challenge brief:
+
+| Extension | What it does | Where |
+|---|---|---|
+| **Fast-track** | "Tells you what to skip, because you already know it from another language." If a gap skill has a sibling in the skill graph (e.g. Node.js next to TypeScript, both children of JavaScript) that you already know at intermediate level or above, that step is flagged and its time estimate is halved. | `lib/skills.ts` (`siblingsOf`, `fastTrackVia`), `lib/gapAnalysis.ts`, shown as a ⚡ badge in the dashboard |
+| **Catch-up** | "A path that fits into the 20 minutes before standup and still works after a day you missed." Every step reports how many ~20-minute chunks it breaks into; a dedicated endpoint reports days since your last update, the next actionable step, and an agent-authored (or fallback) recap. | `lib/learningPath.ts` (`buildCatchUpSummary`), `lib/agent.ts` (`generateCatchUpNote`), `GET /api/profiles/:id/catchup`, the "Catch-up" panel in the dashboard |
+
 ## Running it locally
 
 Requirements: Node.js 20+ and npm.
@@ -33,6 +43,18 @@ analysis, the generated learning path, and progress controls.
 
 Data is persisted to `data/store.json` (git-ignored) — delete it to reset the
 demo to a clean state.
+
+### Running the tests
+
+```bash
+npm test
+```
+
+Runs the Vitest unit suite covering the skill graph, gap analysis (including
+the fast-track extension), and learning-path generation (time estimates,
+chunking, progress preservation, and the catch-up summary). The agent-feature
+LLM calls are exercised through their real fallback path rather than mocked,
+since with no `AGENT_API_KEY` set they fail fast and deterministically.
 
 ### Enabling the live agent feature (optional)
 
@@ -55,25 +77,29 @@ demoable code path here, not an afterthought.
 ```
 app/
   page.tsx                     Skill profile form (capability 1)
-  dashboard/[id]/page.tsx      Gap analysis, learning path, progress, agent panel
+  dashboard/[id]/page.tsx      Server wrapper; DashboardClient.tsx has the UI
   api/
     skills/route.ts            GET  the skill graph (skills.json)
     profiles/route.ts          POST create a profile + generate its path
     profiles/[id]/route.ts     GET  a profile, its path and progress summary
     profiles/[id]/progress/    POST update a step's status
     profiles/[id]/regenerate/  POST update skills/goal and regenerate the path
+    profiles/[id]/catchup/     GET  extension: catch-up summary + recap
 lib/
-  types.ts         Domain types
-  skills.ts        Skill graph helpers (ancestors, depth, search)
-  gapAnalysis.ts   Target skills -> missing-skill list (capability 2)
-  learningPath.ts  Gap -> ordered, estimated steps (capability 3) + progress (4)
-  agent.ts         LLM calls with retry + fallback (capability 5)
-  profile.ts       Profile creation/update orchestration
-  store.ts         JSON-file persistence
-skills.json        Skill graph (from the starter kit)
-STACK_TIERS.md     Stack distance table (from the starter kit)
-CHALLENGE_BRIEF.md Full challenge brief (from the starter kit)
-.worklog/README.md Decision log — see .worklog/README.md for the entries
+  types.ts           Domain types
+  skills.ts          Skill graph helpers (ancestors, depth, siblings, fast-track)
+  gapAnalysis.ts     Target skills -> missing-skill list (capability 2)
+  learningPath.ts    Gap -> ordered, estimated, chunked steps (capability 3) + progress (4) + catch-up
+  agent.ts           LLM calls with retry + fallback (capability 5)
+  profile.ts         Profile creation/update orchestration
+  store.ts           JSON-file persistence
+  validation.ts      zod request schemas for the API routes
+  *.test.ts          Vitest unit tests for the files above
+skills.json          Skill graph (from the starter kit)
+STACK_TIERS.md       Stack distance table (from the starter kit)
+CHALLENGE_BRIEF.md   Full challenge brief (from the starter kit)
+.worklog/README.md   Decision log — see .worklog/README.md for the entries
+docs/REQUIREMENTS.md Formal requirements specification
 ```
 
 ## Decision log
@@ -84,5 +110,10 @@ See [`.worklog/README.md`](./.worklog/README.md) for the full decision log
 ## Requirements specification
 
 See [`docs/REQUIREMENTS.md`](./docs/REQUIREMENTS.md) for the formal
-functional and non-functional requirements (FR-1 to FR-5, one per core
-capability), data model, API surface, and deliverables traceability matrix.
+functional and non-functional requirements (FR-1 to FR-5, ER-1/ER-2 for the
+extensions), data model, API surface, and deliverables traceability matrix.
+
+## Demo video script
+
+See [`docs/DEMO_SCRIPT.md`](./docs/DEMO_SCRIPT.md) for the timed, ≤3-minute
+recording script covering every scored capability and extension.

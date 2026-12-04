@@ -115,6 +115,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `1cc111e`
 - **Looking back:** same choice; would add a couple of API-route-level integration tests next if there were more days left.
 
+### D7. Agent feature efficiency: response caching + strict JSON mode
+
+- **When:** day 2
+- **Area:** agent setup, tooling
+- **Context:** `inferTargetSkills` parsed the LLM's reply with a regex looking for a JSON array, which is fragile if the model adds any surrounding prose. Separately, re-rendering the dashboard or regenerating a path with an unchanged goal/step set re-issued the exact same LLM calls, paying latency and cost for an answer that would be identical.
+- **Options considered:** for parsing — (a) keep the regex-based array extraction, or (b) request the provider's strict JSON response mode (`response_format: json_object`) and parse a fixed `{ "skillIds": [...] }` shape directly. For redundant calls — (a) do nothing, (b) add a persisted on-disk cache, or (c) add a small in-process cache keyed by a hash of the exact prompt.
+- **Choice:** (b) JSON mode for `inferTargetSkills`; (c) in-process cache for all three agent calls.
+- **Why:** JSON mode removes a whole class of "the model added a sentence before the array" parse failures without changing the retry/fallback contract. An in-process cache (`lib/agentCache.ts`, SHA-256 of the prompt as the key, 10-minute TTL, capped at 50 entries) is enough to make the demo "super efficient" — no network round-trip for a prompt already answered in this run — without the complexity or staleness risk of persisting it to disk across restarts, which isn't needed for a local single-process hackathon demo.
+- **Agent's role:** asked the agent to add the cache module with its own unit tests (including a fake-timers test for TTL expiry), thread a `jsonObject` option through `callChatCompletion`, and switch `inferTargetSkills`'s prompt + parsing to the new `{"skillIds": [...]}` shape.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; if this ran as a long-lived multi-process service I'd move the cache to something shared (e.g. Redis) instead of per-process memory.
+
 ## Anything else
 
 Built solo, 5-day window. This section and later decisions will grow as the build continues.

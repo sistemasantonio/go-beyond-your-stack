@@ -1,4 +1,5 @@
 import { allSkills } from "./skills";
+import { cacheKey, getCached, setCached } from "./agentCache";
 
 /**
  * Agent feature: the service calls an LLM to (a) turn a free-text goal into a
@@ -24,7 +25,20 @@ export class AgentUnavailableError extends Error {
   }
 }
 
-async function callChatCompletion(systemPrompt: string, userPrompt: string): Promise<string> {
+interface ChatOptions {
+  /** Ask the provider for a strict JSON object response (OpenAI "JSON mode"). */
+  jsonObject?: boolean;
+}
+
+async function callChatCompletion(
+  systemPrompt: string,
+  userPrompt: string,
+  options: ChatOptions = {},
+): Promise<string> {
+  const key = cacheKey([systemPrompt, userPrompt, options.jsonObject ? "json" : "text"]);
+  const cached = getCached(key);
+  if (cached !== undefined) return cached;
+
   if (!API_KEY) {
     throw new AgentUnavailableError("AGENT_API_KEY is not configured");
   }
@@ -43,6 +57,7 @@ async function callChatCompletion(systemPrompt: string, userPrompt: string): Pro
         body: JSON.stringify({
           model: MODEL,
           temperature: 0.2,
+          ...(options.jsonObject ? { response_format: { type: "json_object" } } : {}),
           messages: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt },
@@ -60,6 +75,7 @@ async function callChatCompletion(systemPrompt: string, userPrompt: string): Pro
       };
       const content = json.choices?.[0]?.message?.content;
       if (!content) throw new Error("LLM response had no content");
+      setCached(key, content);
       return content;
     } catch (err) {
       lastError = err;
@@ -100,19 +116,19 @@ export async function inferTargetSkills(goalDescription: string): Promise<Inferr
     .join(", ");
   const system =
     "You map a developer's stated goal to the most relevant skill IDs from a fixed catalog. " +
-    "Reply with ONLY a JSON array of integers, e.g. [26,33]. Pick at most 6 ids, the most specific ones that matter for the goal.";
+    'Reply with ONLY a JSON object of the exact shape {"skillIds": [26, 33]}, with at most 6 ids, ' +
+    "the most specific ones that matter for the goal. No other keys, no prose.";
   const user = `Goal: "${goalDescription}"\nSkill catalog (id:name): ${catalog}`;
 
   try {
-    const content = await callChatCompletion(system, user);
-    const match = content.match(/\[[\d,\s]*\]/);
-    if (!match) throw new Error("No JSON array found in LLM response");
-    const ids: unknown = JSON.parse(match[0]);
+    const content = await callChatCompletion(system, user, { jsonObject: true });
+    const parsed: unknown = JSON.parse(content);
+    const ids = (parsed as { skillIds?: unknown }).skillIds;
     if (!Array.isArray(ids) || !ids.every((x) => typeof x === "number")) {
-      throw new Error("LLM response was not a numeric array");
+      throw new Error('LLM response was not of the shape {"skillIds": number[]}');
     }
     return {
-      skillIds: ids as number[],
+      skillIds: ids,
       usedAgent: true,
       note: "Target skills were inferred from your goal by the agent feature.",
     };

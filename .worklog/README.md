@@ -172,7 +172,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c), with (b) implemented regardless since a database configuration can't be verified or enforced from the application code, and a brief "still loading" state is a reasonable, honest way to absorb a few hundred milliseconds of backend lag instead of surfacing it as a hard error.
 - **Why:** the app has no way to guarantee what Upstash database topology is connected on the other end of two environment variables, so defending against read-after-write lag at the call site is the only control actually available here. A short retry (several attempts, increasing backoff, capped around 6 seconds total) is invisible when the backend is already consistent and only engages on the specific case that was failing.
 - **Agent's role:** asked the agent to diagnose the race using repeated requests with explicit header inspection (confirming different instances/regions handled consecutive calls), extract a shared `fetchWithRetry` helper used by both the profile load and the catch-up load, and re-run the full local test/lint/build suite before redeploying.
-- **Commits:** filled in as you go
+- **Commits:** `6439dbc`
 - **Looking back:** same choice; would also flag in the README that a single-region Upstash database avoids the root cause entirely, for anyone redeploying this from scratch.
 
 ## Anything else

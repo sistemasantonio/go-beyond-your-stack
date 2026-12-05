@@ -163,6 +163,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `517aea7`
 - **Looking back:** same choice; if this needed real multi-user scale I'd reach for a proper document/relational store instead of treating Redis as the system of record.
 
+### D11. Bounded retry on the dashboard's initial read for eventual consistency
+
+- **When:** day 2
+- **Area:** interface, data
+- **Context:** after connecting Upstash (D10), rehearsing the demo still intermittently showed "Profile not found" right after submitting the profile form — but a direct API check a few seconds later, or from a fresh process, always found it. Comparing `X-Vercel-Id` response headers across repeated requests confirmed different requests land on different serverless instances; the gap pointed to brief replication lag on the storage side rather than the storage choice itself being wrong (likely a multi-region Redis database, where a write in one region isn't instantly visible to a read served from another).
+- **Options considered:** (a) tell the user to reconfigure Upstash as a single-region database and hope that alone is enough; (b) add a bounded retry-with-backoff on the client's first read of a profile (and its catch-up summary), independent of what's ultimately causing the lag; (c) both.
+- **Choice:** (c), with (b) implemented regardless since a database configuration can't be verified or enforced from the application code, and a brief "still loading" state is a reasonable, honest way to absorb a few hundred milliseconds of backend lag instead of surfacing it as a hard error.
+- **Why:** the app has no way to guarantee what Upstash database topology is connected on the other end of two environment variables, so defending against read-after-write lag at the call site is the only control actually available here. A short retry (several attempts, increasing backoff, capped around 6 seconds total) is invisible when the backend is already consistent and only engages on the specific case that was failing.
+- **Agent's role:** asked the agent to diagnose the race using repeated requests with explicit header inspection (confirming different instances/regions handled consecutive calls), extract a shared `fetchWithRetry` helper used by both the profile load and the catch-up load, and re-run the full local test/lint/build suite before redeploying.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; would also flag in the README that a single-region Upstash database avoids the root cause entirely, for anyone redeploying this from scratch.
+
 ## Anything else
 
 Built solo, 5-day window. This section and later decisions will grow as the build continues.

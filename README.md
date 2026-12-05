@@ -51,8 +51,12 @@ demo to a clean state.
 > next request. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
 > (see `.env.example`) to switch to Upstash Redis instead, which is durable
 > across instances; without them the app still runs (falling back to tmp
-> storage) but isn't reliable for a live demo. See decisions D9/D10 in
-> `.worklog/README.md`.
+> storage) but isn't reliable for a live demo. Prefer a **single-region**
+> Upstash database over a multi-region/"Global" one — the latter's
+> cross-region replication lag can still make a profile briefly
+> unreadable right after creation (the client retries a few times for this,
+> but a single-region database avoids the lag entirely). See decisions
+> D9/D10/D11 in `.worklog/README.md`.
 
 ### Running the tests
 

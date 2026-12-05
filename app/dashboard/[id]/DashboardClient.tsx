@@ -39,6 +39,24 @@ const STATUS_COLOR: Record<StepStatus, string> = {
   skipped: "bg-neutral-200 text-neutral-500",
 };
 
+/**
+ * A profile is often read moments after it's created (the home page
+ * redirects to the dashboard immediately after POST /api/profiles succeeds).
+ * On a durable but eventually-consistent backend (e.g. a multi-region
+ * Redis), the very next read can briefly race the write, so retry a 404 a
+ * few times with backoff before giving up.
+ */
+async function fetchWithRetry(url: string, maxAttempts = 5): Promise<Response> {
+  let lastResponse: Response | undefined;
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (res.ok || res.status !== 404 || attempt === maxAttempts) return res;
+    lastResponse = res;
+    await new Promise((resolve) => setTimeout(resolve, 600 * attempt));
+  }
+  return lastResponse!;
+}
+
 export default function DashboardClient({ id }: { id: string }) {
   const [data, setData] = useState<RecordResponse | null>(null);
   const [catchUp, setCatchUp] = useState<CatchUpSummary | null>(null);
@@ -50,7 +68,7 @@ export default function DashboardClient({ id }: { id: string }) {
   const [regenerating, setRegenerating] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/profiles/${id}`);
+    const res = await fetchWithRetry(`/api/profiles/${id}`);
     if (!res.ok) {
       setError("Profile not found. Did you start from the home page?");
       return;
@@ -59,7 +77,7 @@ export default function DashboardClient({ id }: { id: string }) {
   }, [id]);
 
   const loadCatchUp = useCallback(async () => {
-    const res = await fetch(`/api/profiles/${id}/catchup`);
+    const res = await fetchWithRetry(`/api/profiles/${id}/catchup`);
     if (res.ok) {
       const body = (await res.json()) as { catchUp: CatchUpSummary };
       setCatchUp(body.catchUp);

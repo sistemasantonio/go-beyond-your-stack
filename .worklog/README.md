@@ -185,7 +185,7 @@ The first command should list the commits for that decision. The second should s
 - **Why:** (a) works but leaves a trap for next time (reconnecting or recreating the store would silently break it again); (b) fixes it at the one place that cares, permanently, with no manual step and no app-specific env var naming for the user to remember.
 - **Agent's role:** asked the agent to add a temporary diagnostic endpoint to prove the env vars were genuinely absent (rather than guessing), fall back from `UPSTASH_REDIS_REST_URL`/`TOKEN` to `KV_REST_API_URL`/`TOKEN`, add a unit test for the Vercel-KV-naming path, and re-verify the full suite.
 - **Commits:** `6943083`
-- **Looking back:** same choice; would remove the temporary `/api/health` endpoint once the fix is confirmed working end to end, since it has no purpose beyond this debugging session.
+- **Looking back:** same choice; the temporary `/api/health` endpoint was removed once the fix was confirmed working end to end (10/10 immediate create-then-read checks, plus a full browser rehearsal including a reload), since it had no purpose beyond this debugging session.
 
 ## Anything else
 

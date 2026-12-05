@@ -129,3 +129,11 @@ recording script covering every scored capability and extension.
 
 See [`docs/SUBMISSION_DRAFT.md`](./docs/SUBMISSION_DRAFT.md) for suggested
 copy for each field of the hackathon submission form.
+
+## Manus demo-recording prompt
+
+See [`docs/MANUS_DEMO_PROMPT.md`](./docs/MANUS_DEMO_PROMPT.md) for a
+copy-paste prompt that drives a browser-operating agent (e.g. Manus)
+through the full demo flow with second-by-second timing, a dry run, and
+error handling — useful if you'd rather narrate live than click through the
+app yourself while recording.

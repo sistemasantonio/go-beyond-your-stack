@@ -148,7 +148,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (b).
 - **Why:** (a) would leave a public link visibly broken, which reflects badly even though it's not a scoring requirement. (c) is the "correct" production answer but adds an external service, credentials, and setup time for a hackathon demo whose source of truth is the local run anyway — disproportionate for the problem. (b) is a two-line change that fixes the 500 with no new dependency; the trade-off (tmp storage on serverless hosts is ephemeral and may reset between cold starts) is acceptable and is called out in the README rather than hidden.
 - **Agent's role:** asked the agent to diagnose the 500 from the Vercel build/runtime context (read-only FS is a well-known constraint of that platform), implement the conditional path, and re-verify the full local test/build suite still passes before redeploying.
-- **Commits:** filled in as you go
+- **Commits:** `a08f67c`
 - **Looking back:** same choice for the demo; would switch to a managed DB first if this needed to survive as a real multi-user deployment.
 
 ## Anything else

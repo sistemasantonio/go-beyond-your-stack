@@ -61,13 +61,34 @@ describe("redisCommand", () => {
   });
 });
 
+describe("redisCommand with Vercel KV-style env vars", () => {
+  it("also works when configured via KV_REST_API_URL/TOKEN (Vercel's Connect Store naming)", async () => {
+    vi.resetModules();
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    process.env.KV_REST_API_URL = "https://example-kv.upstash.io";
+    process.env.KV_REST_API_TOKEN = "kv-token";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ result: "PONG" }) }),
+    );
+    const { redisCommand: freshRedisCommand, upstashConfigured } = await import("./upstash");
+
+    expect(upstashConfigured).toBe(true);
+    await expect(freshRedisCommand(["PING"])).resolves.toBe("PONG");
+  });
+});
+
 describe("redisCommand without configuration", () => {
   it("rejects clearly when env vars are missing", async () => {
     vi.resetModules();
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
-    const { redisCommand: freshRedisCommand } = await import("./upstash");
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+    const { redisCommand: freshRedisCommand, upstashConfigured } = await import("./upstash");
 
+    expect(upstashConfigured).toBe(false);
     await expect(freshRedisCommand(["GET", "key"])).rejects.toThrow(/not configured/);
   });
 });

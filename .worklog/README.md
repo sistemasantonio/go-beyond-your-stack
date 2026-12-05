@@ -173,7 +173,19 @@ The first command should list the commits for that decision. The second should s
 - **Why:** the app has no way to guarantee what Upstash database topology is connected on the other end of two environment variables, so defending against read-after-write lag at the call site is the only control actually available here. A short retry (several attempts, increasing backoff, capped around 6 seconds total) is invisible when the backend is already consistent and only engages on the specific case that was failing.
 - **Agent's role:** asked the agent to diagnose the race using repeated requests with explicit header inspection (confirming different instances/regions handled consecutive calls), extract a shared `fetchWithRetry` helper used by both the profile load and the catch-up load, and re-run the full local test/lint/build suite before redeploying.
 - **Commits:** `6439dbc`
-- **Looking back:** same choice; would also flag in the README that a single-region Upstash database avoids the root cause entirely, for anyone redeploying this from scratch.
+- **Looking back:** the retry turned out to be worth keeping regardless, but the diagnosis was half-wrong: D12 found Upstash was never actually active in production, so what looked like "replication lag" was really D9's per-instance tmp storage all along. Keeping this retry anyway is still good practice against genuine eventual-consistency lag once Upstash was properly connected.
+
+### D12. Accept Vercel's `KV_REST_API_*` naming, not just Upstash's own
+
+- **When:** day 2
+- **Area:** data, tooling
+- **Context:** D11's retry didn't fully fix the flakiness, which prompted adding a throwaway `/api/health` endpoint exposing `upstashConfigured`. It reported `false` in production even after the user connected a database through Vercel's "Storage" tab. The reason: connecting a database that way provisions it under Vercel's legacy **KV** product naming (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, ...), not the `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` names used when creating an Upstash database directly on upstash.com — both are the same REST API underneath, just different env var names depending on which path provisioned it.
+- **Options considered:** (a) tell the user to manually add `UPSTASH_REDIS_REST_URL`/`TOKEN` as extra env vars copying the `KV_REST_API_*` values; (b) make `lib/upstash.ts` accept either naming convention directly.
+- **Choice:** (b).
+- **Why:** (a) works but leaves a trap for next time (reconnecting or recreating the store would silently break it again); (b) fixes it at the one place that cares, permanently, with no manual step and no app-specific env var naming for the user to remember.
+- **Agent's role:** asked the agent to add a temporary diagnostic endpoint to prove the env vars were genuinely absent (rather than guessing), fall back from `UPSTASH_REDIS_REST_URL`/`TOKEN` to `KV_REST_API_URL`/`TOKEN`, add a unit test for the Vercel-KV-naming path, and re-verify the full suite.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; would remove the temporary `/api/health` endpoint once the fix is confirmed working end to end, since it has no purpose beyond this debugging session.
 
 ## Anything else
 

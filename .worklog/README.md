@@ -136,7 +136,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c) — `@types/node: ^22.12.0`.
 - **Why:** (a) and (b) both hide a real incompatibility rather than fix it, and (b) would also silently paper over any future, more serious peer conflict. `@types/node` only affects compile-time typings, not the Node runtime actually executing the app, so bumping it has no behavioral cost — it just needed to stop lying about what the toolchain actually requires.
 - **Agent's role:** asked the agent to reproduce the exact Vercel failure locally with a clean `npm install` (no legacy flag), identify the conflicting range from the error output, bump the version, and re-verify lint/test/build all still pass before committing the regenerated lockfile.
-- **Commits:** filled in as you go
+- **Commits:** `8f9bd63`
 - **Looking back:** same choice; would consider enabling Vercel's "Ignored Build Step"/cache diagnostics earlier next time to catch environment-specific install differences sooner.
 
 ## Anything else

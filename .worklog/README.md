@@ -160,7 +160,7 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (c), implemented as a second backend behind the exact same `getProfileRecord`/`listProfiles`/`saveProfileRecord` functions, selected automatically when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are set; the JSON-file backend (D2/D9) remains the default otherwise, so local dev and CI are unaffected.
 - **Why:** (a) is the safe minimum but leaves a public link that can embarrass on camera for no good reason once a cheap fix exists. (b) is heavier than this problem needs: a relational schema isn't doing any work here, it's a single key-value lookup per profile. (c)'s REST-only design matches the serverless execution model exactly (no connection pooling problem), and keeping it behind the same four function signatures meant zero changes to any API route or UI code.
 - **Agent's role:** asked the agent to write a minimal Upstash REST client (`lib/upstash.ts`), refactor `lib/store.ts` into two backends behind one public API, add unit tests mocking `fetch` for the Redis path (success, non-OK status, Upstash-reported error, and the unconfigured case), and re-verify local JSON-file behavior is unchanged with a manual smoke test.
-- **Commits:** filled in as you go
+- **Commits:** `517aea7`
 - **Looking back:** same choice; if this needed real multi-user scale I'd reach for a proper document/relational store instead of treating Redis as the system of record.
 
 ## Anything else

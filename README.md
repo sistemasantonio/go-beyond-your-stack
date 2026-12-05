@@ -44,6 +44,13 @@ analysis, the generated learning path, and progress controls.
 Data is persisted to `data/store.json` (git-ignored) — delete it to reset the
 demo to a clean state.
 
+> **Deploying to a serverless host (e.g. Vercel)?** The repo's filesystem is
+> read-only there except for `os.tmpdir()`, which `lib/store.ts` falls back to
+> automatically when `process.env.VERCEL` is set. That makes the deployed demo
+> usable, but tmp storage on serverless hosts is ephemeral — data can reset
+> between cold starts. The official judging path is the local run above, which
+> always uses the persistent `data/` folder.
+
 ### Running the tests
 
 ```bash

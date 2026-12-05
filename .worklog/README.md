@@ -139,6 +139,18 @@ The first command should list the commits for that decision. The second should s
 - **Commits:** `8f9bd63`
 - **Looking back:** same choice; would consider enabling Vercel's "Ignored Build Step"/cache diagnostics earlier next time to catch environment-specific install differences sooner.
 
+### D9. Storage path on serverless hosts: fall back to `os.tmpdir()`
+
+- **When:** day 2
+- **Area:** data, tooling
+- **Context:** after deploying the Vercel preview, creating a profile returned HTTP 500. Serverless hosts like Vercel ship a read-only filesystem for the deployed bundle — only `os.tmpdir()` is writable — so `lib/store.ts` writing to `process.cwd()/data` failed outright in production, even though it works perfectly for the required local run (`npm run dev`).
+- **Options considered:** (a) leave it as-is, since the official judging path is the local run via the README, not a deployed URL; (b) point storage at `os.tmpdir()` whenever `process.env.VERCEL` is set, keeping the local `data/` folder otherwise; (c) replace the JSON-file store with a managed database (e.g. Vercel KV/Postgres) to get real persistence on serverless too.
+- **Choice:** (b).
+- **Why:** (a) would leave a public link visibly broken, which reflects badly even though it's not a scoring requirement. (c) is the "correct" production answer but adds an external service, credentials, and setup time for a hackathon demo whose source of truth is the local run anyway — disproportionate for the problem. (b) is a two-line change that fixes the 500 with no new dependency; the trade-off (tmp storage on serverless hosts is ephemeral and may reset between cold starts) is acceptable and is called out in the README rather than hidden.
+- **Agent's role:** asked the agent to diagnose the 500 from the Vercel build/runtime context (read-only FS is a well-known constraint of that platform), implement the conditional path, and re-verify the full local test/build suite still passes before redeploying.
+- **Commits:** filled in as you go
+- **Looking back:** same choice for the demo; would switch to a managed DB first if this needed to survive as a real multi-user deployment.
+
 ## Anything else
 
 Built solo, 5-day window. This section and later decisions will grow as the build continues.

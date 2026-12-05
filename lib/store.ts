@@ -1,8 +1,19 @@
 import { promises as fs } from "fs";
+import os from "os";
 import path from "path";
 import type { ProfileRecord, StoreData } from "./types";
 
-const DATA_DIR = path.join(process.cwd(), "data");
+/**
+ * Serverless hosts (e.g. Vercel) ship a read-only filesystem except for
+ * `os.tmpdir()`. Locally (and in CI) we keep using the repo's own `data/`
+ * folder, which is human-inspectable and git-ignored. On a serverless host,
+ * data written to tmp is not guaranteed to persist across invocations/across
+ * instances — fine for a demo, not a substitute for a real database in
+ * production. See decision D9.
+ */
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), "go-beyond-your-stack-data")
+  : path.join(process.cwd(), "data");
 const DATA_FILE = path.join(DATA_DIR, "store.json");
 
 async function ensureFile(): Promise<void> {

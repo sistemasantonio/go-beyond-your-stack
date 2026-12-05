@@ -1,153 +1,151 @@
-# Prompt para Manus — Demo "Go beyond your stack" (eficiente, ≤3 min)
+# Prompt for Manus — "Go beyond your stack" demo recording (efficient, ≤3 min)
 
-Copia y pega esto tal cual en Manus.
+Copy and paste this as-is into Manus.
 
 ---
 
 ```
-Vas a operar un navegador para que yo grabe una demo en pantalla de una aplicación
-web para un hackathon. Esta grabación tiene un límite estricto de 3 minutos y se
-evalúa que se vean 5 capacidades + 2 extensiones específicas, así que la eficiencia
-y precisión de tus acciones importan mucho. Lee todas las instrucciones antes de
-empezar.
+You are going to operate a browser so I can record a screen demo of a web
+application for a hackathon. This recording has a strict 3-minute limit and
+is scored on showing 5 specific capabilities plus 2 extensions, so the
+efficiency and precision of your actions matter a lot. Read all the
+instructions before starting.
 
-No narres nada tú ni expliques por texto lo que haces — yo narro en voz mientras
-grabo la pantalla. Tu trabajo es solo ejecutar las acciones exactas, en el orden
-exacto, con las pausas indicadas (para que la interfaz se vea estable y yo tenga
-tiempo de hablar sin que la pantalla cambie a mitad de frase).
+Do not narrate anything yourself and do not explain what you are doing via
+text — I will narrate out loud while recording the screen. Your job is only
+to execute the exact actions, in the exact order, with the indicated pauses
+(so the UI looks stable and I have time to speak without the screen changing
+mid-sentence).
 
-URL de la aplicación: https://go-beyond-your-stack-wine.vercel.app/
-
-═══════════════════════════════════════════
-FASE 0 — Preparación del entorno (antes de cualquier grabación)
-═══════════════════════════════════════════
-1. Usa una ventana/pestaña nueva y limpia (sin otras pestañas abiertas, sin
-   barra de marcadores visible si es posible).
-2. Verifica que el zoom del navegador esté al 100%.
-3. Ajusta el tamaño de la ventana a algo estándar y legible (por ejemplo
-   1280x800 o similar) y no la cambies durante toda la sesión.
-4. Abre la URL de la aplicación y espera a que cargue completamente.
-5. Si ves cualquier popup de cookies/notificaciones del navegador, ciérralo
-   antes de seguir.
+Application URL: https://go-beyond-your-stack-wine.vercel.app/
 
 ═══════════════════════════════════════════
-FASE 1 — ENSAYO EN SECO (silencioso, NO es la toma final)
+PHASE 0 — Environment setup (before any recording)
 ═══════════════════════════════════════════
-Antes de que yo empiece a grabar, haz una pasada completa de TODOS los pasos
-de la FASE 2 (más abajo) una vez, rápido y sin pausas largas, solo para
-confirmar que el sitio responde bien ahora mismo (sin errores 500, sin
-timeouts). Al terminar el ensayo:
-- Si todo funcionó: recarga la página principal ("/") para dejar el sitio
-  listo, limpio, y en el estado inicial otra vez, y dime "Ensayo OK, listo
-  para grabar".
-- Si algo falló (error de red, botón no encontrado, mensaje de error en
-  pantalla): detente inmediatamente y dime exactamente en qué paso y qué
-  viste. No sigas ni improvises.
-
-Espera mi confirmación de "Empieza a grabar ahora" antes de iniciar la FASE 2.
-No reinicies el conteo de tiempo por tu cuenta.
+1. Use a fresh, clean window/tab (no other tabs open, bookmarks bar hidden
+   if possible).
+2. Confirm the browser zoom is at 100%.
+3. Set the window to a standard, readable size (e.g. 1280x800 or similar)
+   and don't change it for the rest of the session.
+4. Open the application URL and wait for it to fully load.
+5. If you see any cookie/notification popup, dismiss it before continuing.
 
 ═══════════════════════════════════════════
-FASE 2 — TOMA FINAL (cronometrada, esto SÍ se graba)
+PHASE 1 — DRY RUN (silent, NOT the final take)
 ═══════════════════════════════════════════
-Sigue cada paso en el orden exacto. Los tiempos entre corchetes [mm:ss] son
-el momento aproximado en que esa acción debería estar visible en el video;
-ajusta tu ritmo para no adelantarte ni atrasarte más de ~3 segundos.
+Before I start recording, run through ALL the steps in PHASE 2 (below) once,
+quickly and without long pauses, just to confirm the site is responding well
+right now (no 500 errors, no timeouts). When you're done:
+- If everything worked: reload the home page ("/") to leave the site clean
+  and in its initial state again, and tell me "Dry run OK, ready to record".
+- If anything failed (network error, element not found, an error message on
+  screen): stop immediately and tell me exactly which step and what you saw.
+  Do not continue or improvise.
 
-[00:00] La página principal "/" ya está cargada. No hagas nada todavía:
-        deja la pantalla quieta 5 segundos (introducción hablada).
+Wait for my "Start recording now" confirmation before starting PHASE 2.
+Do not restart the timing on your own.
 
-[00:05] — Capacidad 1: Skill profile —
-  1. Clic en el campo "Your name", escribe: Jose
-  2. Clic en el botón "A new stack".
-  3. Clic en el textarea de la meta, escribe exactamente:
+═══════════════════════════════════════════
+PHASE 2 — FINAL TAKE (timed, this IS recorded)
+═══════════════════════════════════════════
+Follow each step in the exact order. The times in brackets [mm:ss] are the
+approximate moment that action should be visible in the video; pace yourself
+so you're never more than ~3 seconds ahead or behind.
+
+[00:00] The home page "/" is already loaded. Don't do anything yet: hold the
+        screen still for 5 seconds (spoken intro).
+
+[00:05] — Capability 1: Skill profile —
+  1. Click the "Your name" field, type: Jose
+  2. Click the "A new stack" button.
+  3. Click the goal textarea, type exactly:
      Become productive building APIs in TypeScript with Node.js
-  4. Clic en el campo "Skills you already have", escribe: Node.js
-  5. Clic en la sugerencia "+ Node.js".
-  6. Cambia el selector de nivel de ese skill a "advanced".
-  [00:25] Pausa 2 segundos.
-  7. Clic en "Generate my learning path".
-  8. Espera a que cargue el dashboard (no lo fuerces, espera lo que tarde).
+  4. Click the "Skills you already have" search field, type: Node.js
+  5. Click the "+ Node.js" suggestion.
+  6. Change that skill's level selector to "advanced".
+  [00:25] Pause 2 seconds.
+  7. Click "Generate my learning path".
+  8. Wait for the dashboard to load (don't force it, wait as long as it takes).
 
-[00:35] — Capacidades 2 y 3: Gap analysis + Learning path, extensión Fast-track —
-  9. Con la página ya en el dashboard, NO hagas scroll todavía: deja ver el
-     panel superior "Catch-up" 3 segundos.
-  10. Scroll lento hasta la sección "Learning path (gap → steps)".
-  11. Deja la lista completa visible 6 segundos. Debe verse un paso
-      "TypeScript" con la insignia morada "⚡ Fast-track via Node.js" y el
-      texto "(~90 min · 5 × 20-min chunks)" — si NO aparece esa insignia,
-      detente y avísame (significa que el paso 6 no se guardó bien).
+[00:35] — Capabilities 2 and 3: Gap analysis + Learning path, Fast-track extension —
+  9. Once on the dashboard, don't scroll yet: hold the top "Catch-up" panel
+     visible for 3 seconds.
+  10. Scroll slowly down to the "Learning path (gap → steps)" section.
+  11. Hold the full list visible for 6 seconds. You should see a
+      "TypeScript" step with the violet "⚡ Fast-track via Node.js" badge and
+      the text "(~90 min · 5 × 20-min chunks)" — if that badge is NOT there,
+      stop and tell me (it means step 6 wasn't saved correctly).
 
-[01:05] — Capacidad 4: Progress check + regeneración —
-  12. Clic en el botón de estado ("To do") del paso "JavaScript" → pasa a
-      "In progress".
-  13. Pausa 1 segundo.
-  14. Clic de nuevo en ese mismo botón → pasa a "Done".
-  15. Pausa 2 segundos mostrando la barra de progreso actualizada.
-  16. Scroll hasta "Already know one of these? Update and regenerate".
-  17. Clic en el campo de búsqueda, escribe: API
-  18. Clic en la sugerencia "+ API".
-  19. Espera el mensaje "Regenerating path..." y a que desaparezca.
-  [01:35] Pausa 3 segundos mostrando que "API" ya no está en la lista y que
-      "JavaScript" sigue marcado como "Done".
+[01:05] — Capability 4: Progress check + regeneration —
+  12. Click the status button ("To do") on the "JavaScript" step → it
+      becomes "In progress".
+  13. Pause 1 second.
+  14. Click that same button again → it becomes "Done".
+  15. Pause 2 seconds showing the updated progress bar.
+  16. Scroll to "Already know one of these? Update and regenerate".
+  17. Click the search field, type: API
+  18. Click the "+ API" suggestion.
+  19. Wait for the "Regenerating path..." message to appear and disappear.
+  [01:35] Pause 3 seconds showing that "API" is no longer in the list and
+      that "JavaScript" is still marked "Done".
 
-[01:40] — Capacidad 5: Agent feature (incluye manejo de fallos de LLM) —
-  20. Scroll hacia arriba hasta el panel con fondo gris que dice
+[01:40] — Capability 5: Agent feature (includes LLM-failure handling) —
+  20. Scroll up to the gray panel that says
       "Agent feature: fallback (LLM unavailable)".
-  21. Deja ese panel visible 8 segundos (es el punto más importante para la
-      evaluación: debe verse claramente el badge y la nota debajo).
+  21. Hold that panel visible for 8 seconds (this is the most important
+      moment for scoring: the badge and the note below it must be clearly
+      visible).
 
-[01:55] — Extensión Catch-up —
-  22. Scroll hasta arriba del todo, al panel azul "Catch-up".
-  23. Deja ese panel visible 8 segundos, mostrando "Last active today" y el
-      texto "Suggested right now: 20 min on...".
+[01:55] — Catch-up extension —
+  22. Scroll all the way back up to the blue "Catch-up" panel.
+  23. Hold that panel visible for 8 seconds, showing "Last active today" and
+      the "Suggested right now: 20 min on..." text.
 
-[02:10] — Cierre —
-  24. Scroll hasta el título "Jose's learning path" (arriba del todo).
-  25. Deja la pantalla completamente quieta ahí 10 segundos (cierre hablado).
+[02:10] — Closing —
+  24. Scroll back up to the "Jose's learning path" title.
+  25. Hold the screen completely still there for 10 seconds (spoken closing).
 
-[02:25] Termina aquí. No cierres la pestaña. Dime "Toma completa, duración
-        aproximada 2:25" y espera instrucciones.
-
-═══════════════════════════════════════════
-MANEJO DE ERRORES (en cualquier fase)
-═══════════════════════════════════════════
-- Si cualquier acción falla (elemento no encontrado, error de red, la página
-  no responde en más de 5 segundos): DETENTE de inmediato. No reintentes
-  clics al azar, no recargues por tu cuenta, no improvises otra ruta.
-  Dime exactamente: qué paso estabas ejecutando, qué esperabas ver, y qué
-  viste en su lugar.
-- Nunca escribas datos distintos a los indicados arriba (los textos exactos
-  importan para que se activen correctamente las insignias y el gap
-  analysis).
-- No abras pestañas nuevas, no uses el botón "← New profile", no recargues
-  la página durante la FASE 2.
+[02:25] Stop here. Don't close the tab. Tell me "Take complete, approx.
+        duration 2:25" and wait for instructions.
 
 ═══════════════════════════════════════════
-AL TERMINAR — Checklist de verificación
+ERROR HANDLING (at any phase)
 ═══════════════════════════════════════════
-Después de la toma final, confírmame con una lista corta (sí/no) si lograste
-ver en pantalla, sin errores:
-[ ] Formulario de perfil enviado correctamente
-[ ] Panel "Catch-up" visible
-[ ] Insignia "⚡ Fast-track via Node.js" visible en el paso TypeScript
-[ ] Cambio de estado de un paso (Done) y barra de progreso actualizada
-[ ] Regeneración del path al añadir "API" (el paso "API" desaparece)
-[ ] Panel "Agent feature: fallback (LLM unavailable)" visible con su nota
-[ ] Ningún error 500 ni mensaje de error en ningún momento
+- If any action fails (element not found, network error, the page doesn't
+  respond within 5 seconds): STOP immediately. Don't retry random clicks,
+  don't reload on your own, don't improvise another route. Tell me exactly:
+  which step you were executing, what you expected to see, and what you saw
+  instead.
+- Never type data other than what's specified above (the exact text matters
+  for the badges and gap analysis to trigger correctly).
+- Don't open new tabs, don't use the "← New profile" link, don't reload the
+  page during PHASE 2.
+
+═══════════════════════════════════════════
+WHEN DONE — Verification checklist
+═══════════════════════════════════════════
+After the final take, confirm with a short yes/no list whether you saw the
+following on screen, with no errors:
+[ ] Profile form submitted successfully
+[ ] "Catch-up" panel visible
+[ ] "⚡ Fast-track via Node.js" badge visible on the TypeScript step
+[ ] A step's status changed (Done) and the progress bar updated
+[ ] Path regenerated after adding "API" (the "API" step disappears)
+[ ] "Agent feature: fallback (LLM unavailable)" panel visible with its note
+[ ] No 500 error or error message at any point
 ```
 
 ---
 
-## 📌 Notas rápidas antes de usarlo
+## Quick notes before using it
 
-- **Duración objetivo:** ~2:25 de acciones + tu narración hablada superpuesta,
-  dejando margen bajo el límite de 3:00.
-- Los textos exactos (`Jose`, `Node.js` / `advanced`, el texto de la meta, `API`)
-  están elegidos para disparar correctamente el fast-track y la regeneración —
-  no los cambies.
-- La sección "code quality" (terminal con `npm test`) del guion original
-  queda **fuera** de este prompt porque Manus solo controla el navegador; grábala
-  tú aparte si quieres incluirla, o insértala en edición después.
-- Si Manus reporta que falta la insignia de fast-track, probablemente el nivel
-  de Node.js no quedó en "advanced" — dile que repita el ensayo en seco.
+- **Target duration:** ~2:25 of actions plus your overlapping spoken
+  narration, leaving margin under the 3:00 limit.
+- The exact text (`Jose`, `Node.js` / `advanced`, the goal text, `API`) is
+  chosen to correctly trigger the fast-track badge and the regeneration —
+  don't change it.
+- The "code quality" segment from the original demo script (a terminal
+  running `npm test`) is **out of scope** here since Manus only controls the
+  browser; record that separately yourself, or splice it in during editing.
+- If Manus reports the fast-track badge is missing, the Node.js level
+  probably wasn't actually set to "advanced" — have it repeat the dry run.

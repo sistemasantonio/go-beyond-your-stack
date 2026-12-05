@@ -149,7 +149,19 @@ The first command should list the commits for that decision. The second should s
 - **Why:** (a) would leave a public link visibly broken, which reflects badly even though it's not a scoring requirement. (c) is the "correct" production answer but adds an external service, credentials, and setup time for a hackathon demo whose source of truth is the local run anyway — disproportionate for the problem. (b) is a two-line change that fixes the 500 with no new dependency; the trade-off (tmp storage on serverless hosts is ephemeral and may reset between cold starts) is acceptable and is called out in the README rather than hidden.
 - **Agent's role:** asked the agent to diagnose the 500 from the Vercel build/runtime context (read-only FS is a well-known constraint of that platform), implement the conditional path, and re-verify the full local test/build suite still passes before redeploying.
 - **Commits:** `a08f67c`
-- **Looking back:** same choice for the demo; would switch to a managed DB first if this needed to survive as a real multi-user deployment.
+- **Looking back:** this removed the 500, but a rehearsal run surfaced the real trade-off I'd accepted too lightly: consecutive requests can land on *different* instances with *independent* tmp directories, not just reset between cold starts, so a profile created by one request could 404 on the very next one. Superseded by D10 below.
+
+### D10. Durable storage on serverless: Upstash Redis behind the same store API
+
+- **When:** day 2
+- **Area:** data
+- **Context:** rehearsing the demo on the deployed Vercel URL, creating a profile and immediately opening its dashboard sometimes returned "Profile not found." Root cause: two different serverless instances, each with its own isolated `os.tmpdir()`, handled the two requests — D9's tmp fallback avoided a hard crash but didn't actually make data visible across instances, which is required for the demo to be reliably recordable on the public link.
+- **Options considered:** (a) accept the flakiness and record the demo against `npm run dev` only, since that's the officially judged path anyway; (b) add a managed database (Postgres, etc.); (c) add Upstash Redis via its REST API, since it needs no persistent connection (a plain HTTPS POST per command) and has a free tier sized for a demo.
+- **Choice:** (c), implemented as a second backend behind the exact same `getProfileRecord`/`listProfiles`/`saveProfileRecord` functions, selected automatically when `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` are set; the JSON-file backend (D2/D9) remains the default otherwise, so local dev and CI are unaffected.
+- **Why:** (a) is the safe minimum but leaves a public link that can embarrass on camera for no good reason once a cheap fix exists. (b) is heavier than this problem needs: a relational schema isn't doing any work here, it's a single key-value lookup per profile. (c)'s REST-only design matches the serverless execution model exactly (no connection pooling problem), and keeping it behind the same four function signatures meant zero changes to any API route or UI code.
+- **Agent's role:** asked the agent to write a minimal Upstash REST client (`lib/upstash.ts`), refactor `lib/store.ts` into two backends behind one public API, add unit tests mocking `fetch` for the Redis path (success, non-OK status, Upstash-reported error, and the unconfigured case), and re-verify local JSON-file behavior is unchanged with a manual smoke test.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; if this needed real multi-user scale I'd reach for a proper document/relational store instead of treating Redis as the system of record.
 
 ## Anything else
 

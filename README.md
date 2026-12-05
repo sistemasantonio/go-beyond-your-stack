@@ -44,12 +44,15 @@ analysis, the generated learning path, and progress controls.
 Data is persisted to `data/store.json` (git-ignored) — delete it to reset the
 demo to a clean state.
 
-> **Deploying to a serverless host (e.g. Vercel)?** The repo's filesystem is
-> read-only there except for `os.tmpdir()`, which `lib/store.ts` falls back to
-> automatically when `process.env.VERCEL` is set. That makes the deployed demo
-> usable, but tmp storage on serverless hosts is ephemeral — data can reset
-> between cold starts. The official judging path is the local run above, which
-> always uses the persistent `data/` folder.
+> **Deploying to a serverless host (e.g. Vercel)?** The deployed bundle's
+> filesystem is read-only except for `os.tmpdir()`, and different requests
+> can land on different instances that don't share that tmp directory — so
+> file-based storage alone can make a freshly-created profile 404 on the very
+> next request. Set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`
+> (see `.env.example`) to switch to Upstash Redis instead, which is durable
+> across instances; without them the app still runs (falling back to tmp
+> storage) but isn't reliable for a live demo. See decisions D9/D10 in
+> `.worklog/README.md`.
 
 ### Running the tests
 
@@ -99,7 +102,8 @@ lib/
   learningPath.ts    Gap -> ordered, estimated, chunked steps (capability 3) + progress (4) + catch-up
   agent.ts           LLM calls with retry + fallback (capability 5)
   profile.ts         Profile creation/update orchestration
-  store.ts           JSON-file persistence
+  store.ts           Storage dispatch: JSON file locally, Upstash Redis when configured
+  upstash.ts         Minimal Upstash Redis REST client (used by store.ts)
   validation.ts      zod request schemas for the API routes
   *.test.ts          Vitest unit tests for the files above
 skills.json          Skill graph (from the starter kit)

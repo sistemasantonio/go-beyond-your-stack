@@ -124,8 +124,20 @@ The first command should list the commits for that decision. The second should s
 - **Choice:** (b) JSON mode for `inferTargetSkills`; (c) in-process cache for all three agent calls.
 - **Why:** JSON mode removes a whole class of "the model added a sentence before the array" parse failures without changing the retry/fallback contract. An in-process cache (`lib/agentCache.ts`, SHA-256 of the prompt as the key, 10-minute TTL, capped at 50 entries) is enough to make the demo "super efficient" — no network round-trip for a prompt already answered in this run — without the complexity or staleness risk of persisting it to disk across restarts, which isn't needed for a local single-process hackathon demo.
 - **Agent's role:** asked the agent to add the cache module with its own unit tests (including a fake-timers test for TTL expiry), thread a `jsonObject` option through `callChatCompletion`, and switch `inferTargetSkills`'s prompt + parsing to the new `{"skillIds": [...]}` shape.
-- **Commits:** filled in as you go
+- **Commits:** `9a728f6`
 - **Looking back:** same choice; if this ran as a long-lived multi-process service I'd move the cache to something shared (e.g. Redis) instead of per-process memory.
+
+### D8. Pin `@types/node` to a version that satisfies every peer requirement
+
+- **When:** day 2
+- **Area:** tooling
+- **Context:** Vercel's deploy build ran `npm install` (a full dependency resolution, not `npm ci` against the committed lockfile) and failed with `ERESOLVE`: `vitest@5.1.2` peer-requires `@types/node@"^22.0.0 || >=24.0.0"`, which the root project's `"@types/node": "^20"` can never satisfy. Locally this had been masked by installing with `--legacy-peer-deps`, which Vercel's default install step doesn't use.
+- **Options considered:** (a) keep `--legacy-peer-deps` only as a local habit and add an `installCommand` override in Vercel's project settings to match; (b) add a `.npmrc` with `legacy-peer-deps=true` so every environment silently ignores the conflict; (c) bump `@types/node` to a version that genuinely satisfies both `vitest`'s and `vite`'s peer ranges, removing the conflict instead of suppressing it.
+- **Choice:** (c) — `@types/node: ^22.12.0`.
+- **Why:** (a) and (b) both hide a real incompatibility rather than fix it, and (b) would also silently paper over any future, more serious peer conflict. `@types/node` only affects compile-time typings, not the Node runtime actually executing the app, so bumping it has no behavioral cost — it just needed to stop lying about what the toolchain actually requires.
+- **Agent's role:** asked the agent to reproduce the exact Vercel failure locally with a clean `npm install` (no legacy flag), identify the conflicting range from the error output, bump the version, and re-verify lint/test/build all still pass before committing the regenerated lockfile.
+- **Commits:** filled in as you go
+- **Looking back:** same choice; would consider enabling Vercel's "Ignored Build Step"/cache diagnostics earlier next time to catch environment-specific install differences sooner.
 
 ## Anything else
 
